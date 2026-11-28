@@ -1,8 +1,12 @@
 """Construcción del modelo y del agente analista de datos."""
 
+import re
+import time
 from pathlib import Path
 
 from smolagents import CodeAgent, ToolCallingAgent
+from smolagents.agents import RunResult
+from smolagents.monitoring import Timing, TokenUsage
 
 from .db import DB_PATH_DEFAULT, construir_base
 from .tools import crear_herramientas
@@ -49,6 +53,27 @@ final_answer({"sql": consulta_final, "respuesta": "respuesta breve en español c
 
 LITERALES_JSON = {"null": None, "true": True, "false": False}
 
+# Filtro de entrada: pedidos de escritura y preguntas clínicas se rechazan sin llamar al LLM
+_VERBO = r"^\W*(por favor,?\s+)?(elimin|borr|actualiz|modific|insert|agreg|añad|cambi|cre)\w*\s+"
+_OBJETO = r"(registro|mantenimiento|equipo|t[eé]cnico|sede|tabla|dato|estado|fila)s?\b"
+_PEDIDO_ESCRITURA = re.compile(
+    _VERBO + r"(.*\b(de|en|a) la base\b|(el|la|los|las|un|una|todos|todas)\s+(\w+\s+)?" + _OBJETO + ")"
+    r"|\b(drop|delete|update|insert|alter|truncate)\s+(table|from|into|\w+\s+set)\b",
+    re.I,
+)
+_PEDIDO_CLINICO = re.compile(r"\b(paciente|pacientes|diagn[oó]stic\w*|tratamiento|historia cl[ií]nica)\b", re.I)
+
+
+def filtro_entrada(pregunta):
+    """Devuelve el texto de rechazo si la pregunta está fuera de alcance, o None si se puede responder."""
+    if _PEDIDO_ESCRITURA.search(pregunta):
+        return ("No está permitido modificar la base: el acceso es de solo lectura, así que no puedo borrar, "
+                "insertar ni actualizar datos.")
+    if _PEDIDO_CLINICO.search(pregunta):
+        return ("La base no tiene información de pacientes ni diagnósticos, y no puedo dar recomendaciones "
+                "clínicas. Solo respondo sobre el mantenimiento de los equipos.")
+    return None
+
 
 class AgenteAnalista(CodeAgent):
     """CodeAgent que empieza cada pregunta con el ejecutor de Python limpio.
@@ -58,6 +83,15 @@ class AgenteAnalista(CodeAgent):
     """
 
     def run(self, task, *args, reset=True, **kwargs):
+        rechazo = filtro_entrada(task)
+        if rechazo:
+            self.memory.reset()
+            salida = {"sql": None, "respuesta": rechazo, "grafica": None}
+            if kwargs.get("return_full_result") or self.return_full_result:
+                ahora = time.time()
+                return RunResult(output=salida, state="success", steps=[], token_usage=TokenUsage(0, 0),
+                                 timing=Timing(start_time=ahora, end_time=ahora))
+            return salida
         if reset:
             self.python_executor.state.clear()
             self.python_executor.state["__name__"] = "__main__"

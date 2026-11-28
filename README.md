@@ -59,6 +59,7 @@ Ejemplo de salida:
 ## Decisiones
 
 - CodeAgent: cada acción es código Python, así puede encadenar herramientas en un paso.
+- Un filtro de entrada rechaza pedidos de escritura y preguntas clínicas antes de llamar al LLM.
 - La base se abre en modo `ro` con un autorizador de SQLite; ninguna escritura llega a la base aunque el LLM la genere.
 - El esquema incluye los valores reales de las columnas categóricas para que el LLM no invente valores.
 - Si una consulta falla, la herramienta devuelve el error de SQLite y el agente la corrige en el paso siguiente.
