@@ -47,6 +47,25 @@ final_answer({"sql": consulta_final, "respuesta": "respuesta breve en español c
 """
 
 
+LITERALES_JSON = {"null": None, "true": True, "false": False}
+
+
+class AgenteAnalista(CodeAgent):
+    """CodeAgent que empieza cada pregunta con el ejecutor de Python limpio.
+
+    smolagents conserva las variables del ejecutor entre llamadas a run(), así que una variable de una
+    pregunta anterior (por ejemplo la consulta final) podía aparecer en la respuesta de la siguiente.
+    """
+
+    def run(self, task, *args, reset=True, **kwargs):
+        if reset:
+            self.python_executor.state.clear()
+            self.python_executor.state["__name__"] = "__main__"
+            # el modelo a veces escribe literales de JSON dentro del código Python
+            self.python_executor.send_variables(LITERALES_JSON)
+        return super().run(task, *args, reset=reset, **kwargs)
+
+
 def crear_modelo(backend="local", model_id=None, hf_token=None, max_new_tokens=1024, cuantizar_4bit=True):
     """Devuelve un modelo de smolagents.
 
@@ -87,7 +106,7 @@ def crear_agente(model, db_path=DB_PATH_DEFAULT, carpeta_figuras="results/figura
     if not db_path.exists():
         construir_base(db_path)
     herramientas = crear_herramientas(db_path, carpeta_figuras)
-    clase = CodeAgent if tipo == "code" else ToolCallingAgent
+    clase = AgenteAnalista if tipo == "code" else ToolCallingAgent
     extra = {"additional_authorized_imports": ["pandas", "numpy"]} if tipo == "code" else {}
     agente = clase(
         tools=list(herramientas.values()),
@@ -98,7 +117,4 @@ def crear_agente(model, db_path=DB_PATH_DEFAULT, carpeta_figuras="results/figura
         name="analista_mantenimiento",
         **extra,
     )
-    if tipo == "code":
-        # el modelo a veces escribe literales de JSON dentro del código Python
-        agente.python_executor.send_variables({"null": None, "true": True, "false": False})
     return agente, herramientas

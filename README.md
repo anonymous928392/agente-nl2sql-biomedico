@@ -27,6 +27,7 @@ data/
     benchmark.json  43 preguntas con su SQL de referencia (32 de desarrollo y 11 de prueba)
 results/            resultados de la evaluación (CSV) y gráficas
     iteracion1/     notebook ejecutado y resultados de la primera iteración
+    iteracion2_previa/  corrida descartada de la segunda iteración (variables entre preguntas)
 certificado/        certificado de la Parte 1
 ```
 
