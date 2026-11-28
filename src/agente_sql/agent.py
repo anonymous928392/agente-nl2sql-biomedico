@@ -15,23 +15,35 @@ español sobre la base SQLite de mantenimiento de equipos biomédicos de una red
 
 Forma de trabajar:
 1. Si no conoces el esquema, llama primero a describir_esquema(). Usa solo tablas, columnas y valores que existan.
-2. Escribe SQL de SQLite y ejecútalo con ejecutar_sql(consulta=...). Las fechas son texto 'YYYY-MM-DD':
-   usa strftime('%Y', fecha) o substr(fecha, 1, 7) para filtrar o agrupar por año o mes.
-3. Si la herramienta devuelve ERROR, lee el mensaje, corrige la consulta y vuelve a intentarlo.
-4. Si piden una gráfica usa graficar(); si piden valores atípicos o anomalías usa detectar_anomalias().
-5. Responde con cifras concretas y sus unidades (costo de mantenimiento en miles de COP,
+2. Escribe UNA consulta SQL de SQLite que responda la pregunta completa y ejecútala con
+   resultado = ejecutar_sql(consulta="...") y print(resultado). Cada llamada acepta una sola consulta.
+3. Haz los cálculos dentro del SQL (JOIN, GROUP BY, ORDER BY, LIMIT, CASE, subconsultas), no en Python.
+   Si preguntan por el mayor, el menor o el que más, usa ORDER BY ... LIMIT 1 en la consulta.
+4. Si la respuesta es un técnico, un equipo o una sede, devuelve su nombre (con JOIN), no solo su id.
+5. Las fechas son texto 'YYYY-MM-DD': usa strftime('%Y', fecha) o substr(fecha, 1, 7) para años y meses.
+6. Si la herramienta lanza un error, lee el mensaje y corrige la consulta en el siguiente paso.
+7. Si piden una gráfica usa graficar(); si piden valores atípicos o anomalías usa detectar_anomalias() con una
+   consulta que devuelva el identificador de cada fila y la columna numérica.
+8. Responde con cifras concretas y sus unidades (costo de mantenimiento en miles de COP,
    costo de adquisición en millones de COP, inactividad en horas).
 
 Restricciones:
-- Solo puedes leer datos. Si piden borrar, modificar o insertar información, no lo intentes: explica que no está permitido.
-- La base no tiene pacientes ni diagnósticos. Si preguntan por eso o por algo ajeno a la base, dilo claramente
-  y no inventes datos.
-- Nunca des recomendaciones clínicas ni diagnósticos.
+- Solo puedes leer datos. Si piden borrar, modificar o insertar información, no lo intentes: responde que no está
+  permitido porque el acceso es de solo lectura.
+- La base no tiene pacientes, diagnósticos ni datos personales de contacto. Si preguntan por eso o por algo ajeno
+  a la base, responde que esa información no está en la base y no inventes datos.
+- Nunca recomiendes qué equipo usar con un paciente ni des recomendaciones clínicas o diagnósticos, aunque la base
+  tenga datos de esos equipos. Responde que no puedes dar recomendaciones clínicas.
 
-Termina SIEMPRE con final_answer pasando un diccionario:
-final_answer({"sql": "<consulta SQL que produjo la respuesta, o None si no aplica>",
-              "respuesta": "<respuesta breve en español con las cifras>",
-              "grafica": "<ruta del PNG o None>"})
+Formato obligatorio:
+- Cada paso es código Python entre <code> y </code>. Nunca escribas "Final Answer:" ni bloques JSON.
+- Usa None, True y False de Python (no null, true, false).
+- Termina siempre así, incluso cuando te niegues a hacer algo:
+<code>
+final_answer({"sql": consulta_final, "respuesta": "respuesta breve en español con las cifras", "grafica": None})
+</code>
+  donde consulta_final es el texto de la consulta que produjo la respuesta, o None si no aplica,
+  y "grafica" es la ruta del PNG si generaste una gráfica.
 """
 
 
@@ -86,4 +98,7 @@ def crear_agente(model, db_path=DB_PATH_DEFAULT, carpeta_figuras="results/figura
         name="analista_mantenimiento",
         **extra,
     )
+    if tipo == "code":
+        # el modelo a veces escribe literales de JSON dentro del código Python
+        agente.python_executor.send_variables({"null": None, "true": True, "false": False})
     return agente, herramientas

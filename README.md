@@ -24,8 +24,9 @@ src/agente_sql/
     evaluation.py  exactitud de ejecución, seguridad, análisis de errores
 data/
     hospital_mantenimiento.db
-    benchmark.json  32 preguntas con su SQL de referencia
+    benchmark.json  43 preguntas con su SQL de referencia (32 de desarrollo y 11 de prueba)
 results/            resultados de la evaluación (CSV) y gráficas
+    iteracion1/     notebook ejecutado y resultados de la primera iteración
 certificado/        certificado de la Parte 1
 ```
 
@@ -33,7 +34,7 @@ certificado/        certificado de la Parte 1
 
 Abrir en Colab: https://colab.research.google.com/github/anonymous928392/agente-nl2sql-biomedico/blob/main/Proyecto3_Informe_Agente_NL2SQL.ipynb
 
-Elegir GPU T4 (Entorno de ejecución > Cambiar tipo de entorno) y ejecutar todo; el notebook clona este repositorio. La evaluación completa tarda unos 35 minutos; los resultados quedan en `results/` y con `EJECUTAR_EVALUACION = False` se cargan sin repetirla.
+Elegir GPU T4 (Entorno de ejecución > Cambiar tipo de entorno) y ejecutar todo; el notebook clona este repositorio. La evaluación completa tarda cerca de 1 hora; los resultados quedan en `results/` y con `EJECUTAR_EVALUACION = False` se cargan sin repetirla.
 
 Desde la terminal (con GPU):
 
@@ -63,6 +64,7 @@ Ejemplo de salida:
 - Decodificación voraz para que la evaluación sea reproducible.
 - La evaluación compara resultados, no texto SQL: se aceptan columnas extra, cualquier orden de filas y redondeos de hasta 1 %.
 - La línea base usa el mismo modelo sin herramientas, para medir cuánto aporta el agente.
+- Hubo dos iteraciones: los errores de la primera llevaron a devolver DataFrames en lugar de texto, lanzar excepciones en los errores de SQL y dar un ejemplo exacto del paso final. Las 11 preguntas de prueba no se usaron para ajustar nada.
 
 ## Datos y ética
 

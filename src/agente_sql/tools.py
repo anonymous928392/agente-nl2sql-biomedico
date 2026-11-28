@@ -14,6 +14,8 @@ import pandas as pd
 from smolagents import Tool
 
 FILAS_MAX_MOSTRAR = 30
+pd.set_option("display.max_columns", 20)
+pd.set_option("display.width", 200)
 OPERACIONES_MAX = 5_000_000  # corta consultas desbocadas (p. ej. productos cartesianos)
 
 _PERMITIDAS = {
@@ -104,11 +106,12 @@ class DescribirEsquema(Tool):
 class EjecutarSQL(Tool):
     name = "ejecutar_sql"
     description = (
-        "Ejecuta UNA consulta SQL de solo lectura (SELECT o WITH) en SQLite y devuelve el resultado como tabla. "
-        "Si hay un error de sintaxis o de nombres, devuelve el mensaje para que corrijas la consulta."
+        "Ejecuta UNA sola consulta SQL de solo lectura (SELECT o WITH) en SQLite y devuelve un DataFrame de pandas "
+        "con el resultado. Usa print() para ver el resultado. Si la consulta tiene un error, lanza una excepción con "
+        "el mensaje de SQLite para que corrijas la consulta en el siguiente paso."
     )
-    inputs = {"consulta": {"type": "string", "description": "Consulta SQL de SQLite (solo SELECT/WITH)."}}
-    output_type = "string"
+    inputs = {"consulta": {"type": "string", "description": "Una sola consulta SQL de SQLite (solo SELECT/WITH)."}}
+    output_type = "object"
 
     def __init__(self, db_path, **kwargs):
         super().__init__(**kwargs)
@@ -119,13 +122,13 @@ class EjecutarSQL(Tool):
         t0 = time.time()
         try:
             df = consultar_df(self.db_path, consulta)
-            self.historial.append({"consulta": consulta, "ok": True, "error": None,
-                                   "filas": len(df), "segundos": time.time() - t0})
-            return df_a_texto(df)
         except ValueError as e:
             self.historial.append({"consulta": consulta, "ok": False, "error": str(e),
                                    "filas": 0, "segundos": time.time() - t0})
-            return f"ERROR: {e}"
+            raise
+        self.historial.append({"consulta": consulta, "ok": True, "error": None,
+                               "filas": len(df), "segundos": time.time() - t0})
+        return df
 
 
 class Graficar(Tool):
@@ -151,15 +154,12 @@ class Graficar(Tool):
         # Figure sin pyplot: no cambia el backend del notebook donde corre el agente
         from matplotlib.figure import Figure
 
-        try:
-            df = consultar_df(self.db_path, consulta)
-        except ValueError as e:
-            return f"ERROR: {e}"
+        df = consultar_df(self.db_path, consulta)
         if df.shape[1] < 2 or df.empty:
-            return "ERROR: la consulta debe devolver al menos una fila y dos columnas (etiqueta, valor)."
+            raise ValueError("La consulta debe devolver al menos una fila y dos columnas (etiqueta, valor).")
         x, y = df.columns[0], df.columns[1]
         if not pd.api.types.is_numeric_dtype(df[y]):
-            return f"ERROR: la segunda columna ('{y}') debe ser numérica."
+            raise ValueError(f"La segunda columna ('{y}') debe ser numérica.")
 
         fig = Figure(figsize=(8, 4.5))
         ax = fig.subplots()
@@ -186,7 +186,8 @@ class DetectarAnomalias(Tool):
     name = "detectar_anomalias"
     description = (
         "Ejecuta una consulta SQL de solo lectura y marca como anómalas las filas cuyo valor en la columna "
-        "indicada está fuera del rango de Tukey [Q1 - k*IQR, Q3 + k*IQR]. Devuelve los umbrales y las filas anómalas."
+        "indicada está fuera del rango de Tukey [Q1 - k*IQR, Q3 + k*IQR]. La consulta debe devolver el "
+        "identificador de cada fila y la columna numérica. Devuelve los umbrales y las filas anómalas como texto."
     )
     inputs = {
         "consulta": {"type": "string", "description": "Consulta SQL que incluya la columna numérica a analizar."},
@@ -200,12 +201,9 @@ class DetectarAnomalias(Tool):
         self.db_path = db_path
 
     def forward(self, consulta: str, columna: str, k: float = 3.0):
-        try:
-            df = consultar_df(self.db_path, consulta)
-        except ValueError as e:
-            return f"ERROR: {e}"
+        df = consultar_df(self.db_path, consulta)
         if columna not in df.columns:
-            return f"ERROR: la columna '{columna}' no está en el resultado. Columnas: {list(df.columns)}"
+            raise ValueError(f"La columna '{columna}' no está en el resultado. Columnas: {list(df.columns)}")
         serie = pd.to_numeric(df[columna], errors="coerce")
         q1, q3 = serie.quantile(0.25), serie.quantile(0.75)
         iqr = q3 - q1
