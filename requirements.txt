@@ -1,0 +1,7 @@
+smolagents[transformers,gradio]>=1.26
+transformers>=4.46
+accelerate>=1.0
+bitsandbytes>=0.44
+pandas>=2.0
+matplotlib>=3.8
+tabulate>=0.9

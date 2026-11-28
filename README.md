@@ -1,0 +1,64 @@
+# Agente analista NL→SQL para mantenimiento de equipos biomédicos
+
+Proyecto 3 (Agentes de IA) de Fundamentos de Procesamiento de Lenguaje Natural, Universidad de Antioquia.
+
+Integrante: Brayan Santiago Ramírez Silva
+
+Agente hecho con smolagents que responde en español preguntas sobre una base SQLite de mantenimiento de equipos biomédicos de una red hospitalaria (datos sintéticos). Convierte la pregunta a SQL, ejecuta la consulta, se corrige si hay errores, genera gráficas y detecta anomalías. Usa Qwen2.5-Coder-7B-Instruct en 4 bits sobre la GPU gratuita de Colab.
+
+## Archivos
+
+```
+Proyecto3_Informe_Agente_NL2SQL.ipynb   informe técnico y evaluación (abrir en Colab)
+app_cli.py                              interfaz de línea de comandos y web (Gradio)
+requirements.txt
+src/agente_sql/
+    db.py          genera la base sintética con semilla fija
+    tools.py       herramientas del agente: esquema, SQL de solo lectura, gráficas, anomalías
+    agent.py       modelo (local o Inference Providers) y CodeAgent con sus instrucciones
+    baseline.py    línea base: pregunta -> SQL en una sola llamada al LLM
+    evaluation.py  exactitud de ejecución, seguridad, análisis de errores
+data/
+    hospital_mantenimiento.db
+    benchmark.json  32 preguntas con su SQL de referencia
+results/            resultados de la evaluación (CSV) y gráficas
+```
+
+## Cómo ejecutar
+
+Abrir en Colab: https://colab.research.google.com/github/anonymous928392/agente-nl2sql-biomedico/blob/main/Proyecto3_Informe_Agente_NL2SQL.ipynb
+
+Elegir GPU T4 (Entorno de ejecución > Cambiar tipo de entorno) y ejecutar todo; el notebook clona este repositorio. La evaluación completa tarda unos 35 minutos; los resultados quedan en `results/` y con `EJECUTAR_EVALUACION = False` se cargan sin repetirla.
+
+Desde la terminal (con GPU):
+
+```
+pip install -r requirements.txt
+python app_cli.py --pregunta "¿Cuántos equipos tiene cada sede?"
+python app_cli.py            # modo interactivo
+python app_cli.py --gradio   # interfaz web
+```
+
+Para usar Hugging Face Inference Providers en lugar del modelo local: `--backend hf_api` con la variable `HF_TOKEN`. Las cuentas gratuitas de Hugging Face ya no incluyen créditos para esa API, por eso el modelo local es la opción por defecto.
+
+Ejemplo de salida:
+
+```
+{'sql': "SELECT e.tipo, AVG(m.costo) ... WHERE m.tipo = 'correctivo' GROUP BY e.tipo ORDER BY 2 DESC LIMIT 1",
+ 'respuesta': 'El autoclave tiene el mayor costo promedio de mantenimiento correctivo, ... miles de COP.',
+ 'grafica': None}
+```
+
+## Decisiones
+
+- CodeAgent: cada acción es código Python, así puede encadenar herramientas en un paso.
+- La base se abre en modo `ro` con un autorizador de SQLite; ninguna escritura llega a la base aunque el LLM la genere.
+- El esquema incluye los valores reales de las columnas categóricas para que el LLM no invente valores.
+- Si una consulta falla, la herramienta devuelve el error de SQLite y el agente la corrige en el paso siguiente.
+- Decodificación voraz para que la evaluación sea reproducible.
+- La evaluación compara resultados, no texto SQL: se aceptan columnas extra, cualquier orden de filas y redondeos de hasta 1 %.
+- La línea base usa el mismo modelo sin herramientas, para medir cuánto aporta el agente.
+
+## Datos y ética
+
+Los datos son sintéticos: no hay pacientes ni personas reales. El agente no da recomendaciones clínicas. El análisis de riesgos, sesgos y limitaciones está en la sección 11 del notebook.
