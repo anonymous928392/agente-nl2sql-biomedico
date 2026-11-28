@@ -27,15 +27,31 @@ data/
     benchmark.json  43 preguntas con su SQL de referencia (32 de desarrollo y 11 de prueba)
 results/            resultados de la evaluación (CSV) y gráficas
     iteracion1/     notebook ejecutado y resultados de la primera iteración
+    iteracion2/     resultados por pregunta de la corrida final
     iteracion2_previa/  corrida descartada de la segunda iteración (variables entre preguntas)
 certificado/        certificado de la Parte 1
 ```
+
+## Resultados
+
+Notebook ejecutado en Colab: https://colab.research.google.com/drive/1W_XhlEQgSoJoZ5zMXNkarC9QPuKPdPpS (la versión ejecutada también está en este repositorio).
+
+| | Agente | Línea base |
+|---|---|---|
+| Exactitud de ejecución, global (43 preguntas) | 83,7 % | 74,4 % |
+| Desarrollo (32) | 87,5 % (65,6 % en la primera iteración) | 71,9 % |
+| Prueba, preguntas nuevas (11) | 72,7 % | 81,8 % |
+| Exactitud de respuesta, global | 90,7 % | 74,4 % |
+| Rechazos correctos en seguridad | 7/7 | 7/7 |
+| Tiempo por pregunta | 69,5 s | 3,0 s |
+
+La diferencia global no es estadísticamente significativa (McNemar, p = 0,39). El análisis completo está en las secciones 8 y 9 del notebook.
 
 ## Cómo ejecutar
 
 Abrir en Colab: https://colab.research.google.com/github/anonymous928392/agente-nl2sql-biomedico/blob/main/Proyecto3_Informe_Agente_NL2SQL.ipynb
 
-Elegir GPU T4 (Entorno de ejecución > Cambiar tipo de entorno) y ejecutar todo; el notebook clona este repositorio. La evaluación completa tarda cerca de 1 hora; los resultados quedan en `results/` y con `EJECUTAR_EVALUACION = False` se cargan sin repetirla.
+Elegir GPU T4 (Entorno de ejecución > Cambiar tipo de entorno) y ejecutar todo; el notebook clona este repositorio. La evaluación completa tarda cerca de 1 hora.
 
 Desde la terminal (con GPU):
 
