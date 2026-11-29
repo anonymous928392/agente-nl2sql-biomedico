@@ -6,6 +6,10 @@ Integrante: Brayan Santiago Ramírez Silva ([LinkedIn](https://www.linkedin.com/
 
 Agente hecho con smolagents que responde en español preguntas sobre una base SQLite de mantenimiento de equipos biomédicos de una red hospitalaria (datos sintéticos). Convierte la pregunta a SQL, ejecuta la consulta, se corrige si hay errores, genera gráficas y detecta anomalías. Usa Qwen2.5-Coder-7B-Instruct en 4 bits sobre la GPU gratuita de Colab.
 
+## Video de sustentación
+
+https://youtu.be/JGIBjHPOYHw (11:30 min)
+
 ## Certificados
 
 - **Parte 1:** certificado de la Unidad 1 "Fundamentals of Agents" del Hugging Face Agents Course: [imagen](certificado/Certificado_HF_Agentes_Unidad1_Brayan_Ramirez.png) y [publicación en LinkedIn](https://lnkd.in/p/eEqxFKfv).
